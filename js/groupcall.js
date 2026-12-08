@@ -49,6 +49,7 @@ export const inGroupCall = () => gc?.group ? gc.group.id : null;
 // sala de voz de servidor em que estou (ou null)
 // sala em que estou (grupo ou canal de voz): usada pelas Atividades
 export const roomInfo = () => gc ? { base: gc.base, callId: gc.callId, title: gc.title } : null;
+export const roomMicOn = () => gc ? gc.stream?.getAudioTracks()[0]?.enabled !== false : null;
 export const voiceRoom = () => gc?.voice ? { serverId: gc.voice.serverId, channelId: gc.voice.channelId } : null;
 
 /* ---------- mídia ---------- */
@@ -480,6 +481,7 @@ function toggleMic() {
   tracks.forEach(t => { t.enabled = on; });
   sfx(on ? "unmute" : "mute");
   paintControls();
+  document.dispatchEvent(new CustomEvent("papo:mic", { detail: { on } }));
   updateDoc(peerRef(c, state.me.uid), { mic: on }).catch(console.warn);
 }
 

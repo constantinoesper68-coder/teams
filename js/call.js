@@ -124,7 +124,7 @@ function toggleTrack(kind, button) {
   tracks.forEach(t => { t.enabled = on; });
   button.classList.toggle("off", !on);
   button.setAttribute("aria-pressed", String(!on));
-  if (kind === "audio") emit("micState", !on);
+  if (kind === "audio") { emit("micState", !on); document.dispatchEvent(new CustomEvent("papo:mic", { detail: { on } })); }
 }
 
 /* ---------- conexão ---------- */

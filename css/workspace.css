@@ -379,7 +379,13 @@
 .cc-btn.on{background:var(--accent)!important;color:var(--accent-ink)!important}
 .cc-box{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(720px,calc(100% - 24px));z-index:6;padding:10px 14px;border-radius:14px;background:rgba(10,8,22,.82);backdrop-filter:blur(6px);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto}
 .cc-head{display:flex;align-items:center;gap:10px;margin-bottom:4px;font-size:12px}
-.cc-head small{color:#cfc9ef;flex:1}
+.cc-head{flex-wrap:wrap}
+.cc-head > b{margin-right:auto}
+.cc-pick{display:inline-flex;white-space:nowrap;align-items:center;gap:6px;color:#cfc9ef;font-size:12px}
+.cc-sel{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 6px;font:inherit;font-size:12px;max-width:140px}
+.cc-sel option{color:#111;background:#fff}
+.cc-status{font-size:12px;color:#ffd38a;margin:2px 0 4px}
+.cc-status.hidden{display:none}
 .cc-head .link{font-size:12px}
 .cc-line{font-size:16px;line-height:1.4}
 .cc-line b{color:#c9b8ff}
