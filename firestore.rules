@@ -1,0 +1,224 @@
+rules_version = '2';
+
+// ================================================================
+// Regras COMPLETAS do Firestore para o Papo (projeto batepapo-98aae)
+// Cobrem tudo o que o app usa: perfis, amizades, conversas, chamadas,
+// grupos, servidores, jogos, insígnias, Atividade, Calendário,
+// Tarefas, Notas e a lista de espera do Premium.
+//
+// Como publicar: Firebase Console › Firestore Database › Regras ›
+// apague tudo, cole este arquivo inteiro e clique em "Publicar".
+// ================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções auxiliares ----------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isMe(uid) { return signedIn() && me() == uid; }
+    function data() { return request.resource.data; }
+    function old() { return resource.data; }
+    function changed() { return data().diff(old()).affectedKeys(); }
+    function textOk(field, max) { return !(field in data()) || (data()[field] is string && data()[field].size() <= max); }
+    // fotos, GIFs e áudios vão embutidos (data URL); limite igual ao do app
+    function mediaOk() { return textOk('image', 700000) && textOk('audio', 700000) && textOk('gif', 300); }
+
+    function chatMember(cid) { return signedIn() && me() in cid.split('_'); }
+    function groupDoc(gid) { return get(/databases/$(database)/documents/groups/$(gid)).data; }
+    function groupMember(gid) { return signedIn() && me() in groupDoc(gid).members; }
+    function serverDoc(sid) { return get(/databases/$(database)/documents/servers/$(sid)).data; }
+    function serverMember(sid) { return signedIn() && me() in serverDoc(sid).members; }
+    function serverOwner(sid) { return signedIn() && serverDoc(sid).owner == me(); }
+    function callDoc(id) { return get(/databases/$(database)/documents/calls/$(id)).data; }
+    function callMember(id) { return signedIn() && (callDoc(id).from == me() || callDoc(id).to == me()); }
+    function meetingMember(mid) { return signedIn() && me() in get(/databases/$(database)/documents/meetings/$(mid)).data.members; }
+
+    // ---------- nomes de usuário (reserva do nome) ----------
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && data().uid == me()
+        && name.matches('^[a-z0-9_.]{3,20}$');
+      allow update, delete: if false;
+    }
+
+    // ---------- perfis ----------
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isMe(uid) && data().username is string && data().username.size() <= 20;
+      // o nome de usuário não muda depois do cadastro
+      allow update: if isMe(uid) && data().username == old().username
+        && textOk('photo', 60000) && textOk('about', 190) && textOk('statusText', 60);
+      allow delete: if false;
+
+      match /notes/{other} { allow read, write: if isMe(uid); }          // nota privada sobre alguém
+      match /social/{docId} { allow read: if signedIn(); allow write: if isMe(uid); }   // amigos em comum
+      match /media/{docId} {                                             // imagem/GIF do banner
+        allow read: if signedIn();
+        allow create, update: if isMe(uid) && textOk('img', 700000);
+        allow delete: if isMe(uid);
+      }
+      match /sounds/{slot} {                                             // sons próprios do soundboard
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid) && textOk('audio', 700000);
+      }
+    }
+
+    // ---------- pedidos de amizade (id = de_para) ----------
+    match /requests/{id} {
+      allow read: if signedIn() && (old().from == me() || old().to == me());
+      allow create: if signedIn() && data().from == me() && data().to != me()
+        && id == me() + '_' + data().to && data().status == 'pending';
+      allow update: if signedIn() && old().to == me()
+        && changed().hasOnly(['status', 'acceptedAt']) && data().status == 'accepted';
+      allow delete: if signedIn() && (old().from == me() || old().to == me());
+    }
+
+    // ---------- conversas diretas (id = uidA_uidB em ordem) ----------
+    match /chats/{cid} {
+      allow read, write: if chatMember(cid);
+
+      match /messages/{mid} {
+        allow read: if chatMember(cid);
+        allow create: if chatMember(cid) && data().uid == me()
+          && data().text is string && data().text.size() <= 1000 && mediaOk();
+        // autor edita o texto em até 15 minutos; qualquer um dos dois reage ou fixa
+        allow update: if chatMember(cid) && (
+          (old().uid == me() && changed().hasOnly(['text', 'rich', 'editedAt'])
+             && data().text.size() <= 1000
+             && request.time < old().createdAt + duration.value(15, 'm'))
+          || changed().hasOnly(['reactions', 'pinned', 'seenBy', 'readAt'])
+        );
+        allow delete: if chatMember(cid) && old().uid == me();
+      }
+    }
+
+    // ---------- chamadas 1:1 (WebRTC) ----------
+    match /calls/{id} {
+      allow read: if signedIn() && (old().from == me() || old().to == me());
+      allow create: if signedIn() && data().from == me() && data().to != me();
+      allow update: if signedIn() && (old().from == me() || old().to == me())
+        && data().from == old().from && data().to == old().to;
+      allow delete: if signedIn() && old().from == me();
+
+      // candidatos ICE e atividades/jogos dentro da chamada
+      match /{sub=**} { allow read, write: if callMember(id); }
+    }
+
+    // ---------- grupos ----------
+    match /groups/{gid} {
+      allow read: if signedIn() && me() in old().members;
+      allow create: if signedIn() && data().owner == me() && me() in data().members
+        && data().members.size() <= 10 && textOk('name', 40);
+      // membros atualizam a última mensagem e a ligação ativa; só o dono muda quem está no grupo
+      allow update: if signedIn() && me() in old().members
+        && (old().owner == me() || (data().members == old().members && data().owner == old().owner));
+      allow delete: if signedIn() && old().owner == me();
+
+      match /messages/{mid} {
+        allow read: if groupMember(gid);
+        allow create: if groupMember(gid) && data().uid == me()
+          && data().text is string && data().text.size() <= 1000 && mediaOk();
+        allow update: if groupMember(gid);
+        allow delete: if groupMember(gid) && old().uid == me();
+      }
+      match /calls/{callId}/{sub=**} { allow read, write: if groupMember(gid); }
+    }
+
+    // ---------- servidores ----------
+    match /servers/{sid} {
+      allow read: if signedIn() && me() in old().members;
+      allow create: if signedIn() && data().owner == me() && data().members == [me()]
+        && data().name is string && data().name.size() <= 40 && textOk('icon', 40000);
+      allow update: if signedIn() && (
+        // dono: edita nome, ícone, canais, convite e remove membros
+        (old().owner == me() && data().owner == me() && data().members.size() <= 50)
+        // membro saindo: tira só a si mesmo
+        || (me() in old().members && changed().hasOnly(['members', 'memberNames'])
+            && !(me() in data().members)
+            && old().members.toSet().difference(data().members.toSet()).hasOnly([me()]))
+        // entrando com convite válido (precisa do ticket em joins/{uid})
+        || (!(me() in old().members) && changed().hasOnly(['members', 'memberNames'])
+            && data().members.toSet().difference(old().members.toSet()).hasOnly([me()])
+            && data().members.size() <= 50
+            && exists(/databases/$(database)/documents/servers/$(sid)/joins/$(me()))
+            && get(/databases/$(database)/documents/servers/$(sid)/joins/$(me())).data.code == old().inviteCode)
+      );
+      allow delete: if signedIn() && old().owner == me();
+
+      // ticket de entrada: prova que a pessoa tinha o código de convite atual
+      match /joins/{uid} {
+        allow read: if isMe(uid) || serverOwner(sid);
+        allow create, update: if isMe(uid) && data().code == serverDoc(sid).inviteCode;
+        allow delete: if isMe(uid) || serverOwner(sid);
+      }
+
+      match /channels/{cid}/messages/{mid} {
+        allow read: if serverMember(sid);
+        allow create: if serverMember(sid) && data().uid == me()
+          && data().text is string && data().text.size() <= 2000 && mediaOk();
+        allow update: if serverMember(sid) && old().uid == me();
+        allow delete: if serverMember(sid) && (old().uid == me() || serverOwner(sid));
+      }
+      // canais de voz e atividades dentro deles
+      match /channels/{cid}/calls/{callId}/{sub=**} { allow read, write: if serverMember(sid); }
+
+      // Tarefas do canal
+      match /channels/{cid}/tasks/{tid} {
+        allow read, delete: if serverMember(sid);
+        allow create, update: if serverMember(sid)
+          && data().title is string && data().title.size() > 0 && data().title.size() <= 120
+          && textOk('desc', 1000) && data().status in ['todo', 'doing', 'done'];
+      }
+      // Notas do canal
+      match /channels/{cid}/notes/{nid} {
+        allow read: if serverMember(sid);
+        allow write: if serverMember(sid) && data().by == me()
+          && data().text is string && data().text.size() <= 20000;
+      }
+    }
+
+    // ---------- convites de servidor ----------
+    match /invites/{code} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && serverOwner(data().serverId);
+      allow delete: if signedIn() && serverOwner(old().serverId);
+    }
+
+    // ---------- estatísticas, insígnias e ranking dos jogos ----------
+    match /stats/{uid} { allow read: if signedIn(); allow write: if isMe(uid); }
+    match /ratings/{uid} { allow read: if signedIn(); allow write: if isMe(uid); }
+
+    // ---------- Central de Atividade ----------
+    match /activity/{id} {
+      allow create: if signedIn() && data().from == me()
+        && data().to is string && data().to != me()
+        && data().text is string && data().text.size() <= 300
+        && data().read == false
+        && data().keys().hasOnly(['to', 'from', 'fromName', 'kind', 'text', 'link', 'read', 'at']);
+      allow read, delete: if signedIn() && old().to == me();
+      allow update: if signedIn() && old().to == me() && changed().hasOnly(['read']);
+    }
+
+    // ---------- Calendário e Reuniões ----------
+    match /meetings/{mid} {
+      allow read: if signedIn() && me() in old().members;
+      allow create: if signedIn() && data().owner == me() && me() in data().members
+        && data().members.size() <= 50
+        && data().title is string && data().title.size() <= 100;
+      // o dono edita tudo; convidados só respondem presença ou saem da lista
+      allow update: if signedIn() && (
+        (old().owner == me() && data().owner == me() && data().members.size() <= 50)
+        || (me() in old().members
+            && changed().hasOnly(['rsvp', 'members'])
+            && data().members.toSet().difference(old().members.toSet()).size() == 0
+            && old().members.toSet().difference(data().members.toSet()).hasOnly([me()]))
+      );
+      allow delete: if signedIn() && old().owner == me();
+
+      match /calls/{callId}/{sub=**} { allow read, write: if meetingMember(mid); }
+    }
+
+    // qualquer outro caminho fica fechado
+    match /{document=**} { allow read, write: if false; }
+  }
+}

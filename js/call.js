@@ -254,6 +254,7 @@ async function onSignal(c, raw) {
   try { msg = JSON.parse(raw); } catch (e) { return; }
 
   if (msg.sb) { dataListeners.forEach(fn => fn(msg.sb, c.peer)); return; }
+  if (msg.cc) { document.dispatchEvent(new CustomEvent("papo:cc", { detail: { cc: msg.cc, peer: c.peer } })); return; }
 
   if (msg.screen) {
     if (msg.screen.on) {

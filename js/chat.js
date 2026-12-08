@@ -1,4 +1,5 @@
 import { db } from "./firebase.js";
+import { translateButton, hasSpeech, langPrefs, speechTag } from "./lang.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, deleteField, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { $, avatar, toast, btn, confirmTap, hhmm, dayLabel, clock, safeImage, safeAudio, openModal, closeModal } from "./utils.js";
@@ -315,6 +316,34 @@ async function sendImage(file) {
 }
 
 /* ---------- áudio ---------- */
+// transcreve o áudio enquanto ele é gravado (reconhecimento de voz do navegador)
+let recText = null;
+function startDictation() {
+  if (!hasSpeech()) return null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  let finals = "", interim = "", done = null, stopped = false;
+  rec.lang = speechTag(langPrefs.spoken); rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finals += e.results[i][0].transcript + " ";
+      else interim += e.results[i][0].transcript;
+    }
+  };
+  rec.onend = () => { if (!stopped) { try { rec.start(); } catch (err) { /* ignora */ } return; } done?.(); };
+  rec.onerror = () => {};
+  try { rec.start(); } catch (e) { return null; }
+  return {
+    stop: () => new Promise(res => {
+      stopped = true;
+      done = () => res((finals + interim).replace(/\s+/g, " ").trim());
+      try { rec.stop(); } catch (e) { done(); }
+      setTimeout(() => done?.(), 1500);
+    })
+  };
+}
+
 async function startRecording() {
   if (recorder || recStarting || !state.current) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("Este navegador não grava áudio (use HTTPS ou localhost).");
@@ -326,6 +355,7 @@ async function startRecording() {
   finally { recStarting = false; }
   if (state.current?.uid !== other) return r.cancel();
   recorder = r;
+  recText = startDictation();
   const t0 = Date.now();
   $("rec-time").textContent = "0:00";
   $("rec-bar").classList.remove("hidden");
@@ -344,11 +374,13 @@ async function finishRecording(send) {
   clearInterval(recTimer);
   $("rec-bar").classList.add("hidden");
   $("send").classList.remove("recording");
-  if (!send) return r.cancel();
+  const dict = recText; recText = null;
+  if (!send) { dict?.stop(); return r.cancel(); }
   const other = state.current.uid, extra = takeReply();
   const { audio, dur } = await r.stop();
+  const transcript = dict ? (await dict.stop()).slice(0, 2000) : "";
   if (audio.length > MAX_MEDIA) return toast("O áudio ficou grande demais. Grave um mais curto.");
-  await post({ audio, dur, ...extra }, other);
+  await post({ audio, dur, ...(transcript ? { transcript } : {}), ...extra }, other);
 }
 
 function buildColorPop() {
@@ -657,6 +689,7 @@ function makeActions(el, id, m, mine, createdMs) {
   row.append(btn("Responder", "", () => startReply(id)), btn("Encaminhar", "", () => forward(cache.get(id))),
     btn(m.pinned ? "Desafixar" : "Fixar", "", () => pin(id, !cache.get(id).pinned)));
   if (m.text) row.append(btn("Copiar", "", () => copyText(cache.get(id).text)));
+  if (m.text || m.transcript) row.append(translateButton(() => cache.get(id).text || cache.get(id).transcript, () => el, "tr-btn in-acts"));
   if (mine && createdMs && Date.now() - createdMs < WINDOW_MS) {
     if (!m.audio && !m.gif && !m.forwarded) row.append(btn("Editar", "act-own", () => startEditing(id)));
     row.append(btn("Apagar", "act-own", b => confirmTap(b, () => removeMessage(id))));
@@ -809,7 +842,15 @@ function fillMessage(el, id, m) {
     };
     el.append(img);
   }
-  if (safeAudio(m.audio)) el.append(audioPlayer(m));
+  if (safeAudio(m.audio)) {
+    el.append(audioPlayer(m));
+    if (typeof m.transcript === "string" && m.transcript) {
+      const tr = document.createElement("div");
+      tr.className = "transcript";
+      tr.textContent = "📝 " + m.transcript.slice(0, 2000);
+      el.append(tr);
+    }
+  }
   if (safeGif(m.gif)) { const end = atBottom(); el.append(gifImage(m.gif, () => { if (end) toEnd(); })); }
   const text = typeof m.text === "string" ? m.text : "";
   el.classList.toggle("emoji-only", !!text && !m.image && !m.replyTo && bigEmoji(text));

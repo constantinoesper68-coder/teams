@@ -62,19 +62,30 @@ async function getText(url, ttl = 60000, body = null) {
   const key = body ? url + "|" + body : url;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.data;
-  let data;
-  const d = desktop();
-  if (d?.fetchText) data = await d.fetchText(url, body);      // Electron: sem CORS
-  else {
-    const r = await fetch(url, body
-      ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
-      : { headers: { Accept: "application/json, application/rss+xml, text/xml, */*" } });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    data = await r.text();
-  }
-  cache.set(key, { at: Date.now(), data });
-  return data;
+  // o mesmo endereço pedido por vários cards ao mesmo tempo vira um pedido só
+  if (pending.has(key)) return pending.get(key);
+  const job = (async () => {
+    const d = desktop();
+    if (d?.fetchText) return withTimeout(d.fetchText(url, body), TIMEOUT_MS);      // Electron: sem CORS
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const r = await fetch(url, body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: ctrl.signal }
+        : { signal: ctrl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.text();
+    } finally { clearTimeout(t); }
+  })();
+  pending.set(key, job);
+  try {
+    const data = await job;
+    cache.set(key, { at: Date.now(), data });
+    return data;
+  } finally { pending.delete(key); }
 }
+const TIMEOUT_MS = 15000;      // nada fica em "Carregando…" para sempre
+const pending = new Map();
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), ms))]);
 const getJSON = async (url, ttl) => JSON.parse(await getText(url, ttl));
 const postJSON = async (url, obj, ttl) => JSON.parse(await getText(url, ttl, JSON.stringify(obj)));
 
@@ -285,7 +296,7 @@ async function renderCrypto(body, compact = false) {
   const w = section("⭐ Minha lista", "Cotações em tempo real (Binance, par USDT)");
   body.append(w.s);
   let tickers = null;
-  const loadTickers = async () => (tickers ||= await binance24h());
+  const loadTickers = () => (tickers ||= binance24h().catch(e => { tickers = null; throw e; }));
   fill(w.content, async () => {
     const all = await loadTickers();
     const by = new Map(all.map(t => [t.symbol, t]));
@@ -343,8 +354,8 @@ async function renderCrypto(body, compact = false) {
   });
 
   const hl = section("🟢 Hyperliquid agora", "Perpétuos mais negociados e maiores altas em 24h");
-  (compact ? grid : body).append(hl.s);
-  if (!compact) hl.s.classList.add("wide");
+  body.append(hl.s);
+  hl.s.classList.add("wide");
   fill(hl.content, () => hyperliquid(true));
 
   if (compact) return;

@@ -179,8 +179,8 @@
 .disc-body{flex:1;min-height:0;overflow:auto;padding:18px 22px 30px;display:flex;flex-direction:column;gap:18px}
 .disc-hello h1{margin:0;font-family:Unbounded,Figtree,sans-serif;font-size:26px}
 .disc-hello p{margin:4px 0 0;color:var(--muted)}
-.disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.disc-sec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px;min-width:0}
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;align-items:stretch}
+.disc-sec{container-type:inline-size;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px;min-width:0}
 .disc-sec-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
 .disc-sec-head h2{margin:0;font-size:16px}
 .disc-sec-head small{color:var(--muted);font-size:12px}
@@ -351,3 +351,43 @@
 .tool p{margin:0;font-size:13px;color:var(--muted);flex:1}
 .tool-go{font-size:13px;color:var(--accent);font-weight:700}
 @media (max-width:900px){.calc-form{grid-template-columns:1fr 1fr}}
+
+/* cards organizados: valores sem quebrar linha e colunas que somem quando o card é estreito */
+.tok-vol,.tok-price b,.pct{white-space:nowrap}
+.tok-name small{max-width:100%}
+.disc-split{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.disc-split>div{min-width:0}
+@container (max-width:430px){
+  .tok{grid-template-columns:34px minmax(0,1fr) auto auto}
+  .tok-vol{display:none}
+}
+@container (max-width:300px){ .tok-star{display:none} }
+
+/* ---------- Tradução e legendas ---------- */
+.tr-btn{background:none;padding:2px 0;margin-top:4px;font-size:12px;color:var(--muted);border-radius:6px}
+.tr-btn:hover{background:none;color:var(--accent)}
+.tr-btn.subtle{opacity:0;transition:opacity .15s}
+.sm:hover .tr-btn.subtle,.group-msg:hover .tr-btn.subtle,.tr-btn.subtle:focus-visible{opacity:1}
+.tr-btn.in-acts{padding:6px 10px;font-size:13px;color:inherit}
+.tr-out{margin-top:6px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:14px;white-space:pre-wrap}
+.tr-out small{color:var(--muted);font-size:11px}
+.transcript{margin-top:6px;font-size:13px;color:var(--muted);font-style:italic;max-width:420px;white-space:pre-wrap}
+.lang-grid{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-bottom:8px}
+.lang-grid select{padding:8px 10px}
+.st-note{margin:6px 0 14px;font-size:12px;color:var(--muted)}
+.cc-btn{font-weight:800;font-size:13px;letter-spacing:.02em}
+.cc-btn.on{background:var(--accent)!important;color:var(--accent-ink)!important}
+.cc-box{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(720px,calc(100% - 24px));z-index:6;padding:10px 14px;border-radius:14px;background:rgba(10,8,22,.82);backdrop-filter:blur(6px);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto}
+.cc-head{display:flex;align-items:center;gap:10px;margin-bottom:4px;font-size:12px}
+.cc-head small{color:#cfc9ef;flex:1}
+.cc-head .link{font-size:12px}
+.cc-line{font-size:16px;line-height:1.4}
+.cc-line b{color:#c9b8ff}
+.cc-line.muted{color:#cfc9ef;font-size:14px}
+#call{position:relative}
+.gcall.min .cc-box{display:none}
+/* botão Traduzir flutuante, sem ocupar espaço na mensagem */
+.sm .tr-btn.subtle{position:absolute;right:52px;top:-8px;margin:0;padding:2px 9px;background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.group-msg{position:relative}
+.group-msg .tr-btn.subtle{position:absolute;right:6px;top:-10px;margin:0;padding:1px 8px;background:var(--panel);border:1px solid var(--line);color:var(--text)}
+@media (hover:none){.tr-btn.subtle{opacity:1;position:static!important;background:none!important;border:0!important}}

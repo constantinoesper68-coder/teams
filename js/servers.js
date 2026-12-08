@@ -10,6 +10,7 @@
    invites/{codigo}                            { serverId, serverName }  → abre o convite
    ========================================================== */
 import { db } from "./firebase.js";
+import { translateButton } from "./lang.js";
 import {
   collection, doc, setDoc, updateDoc, deleteDoc, getDoc, addDoc, onSnapshot, query, where, orderBy,
   limitToLast, documentId, serverTimestamp, arrayUnion, arrayRemove, deleteField
@@ -652,6 +653,7 @@ function renderMessages(list, s, ch) {
     if (safeGif(m.gif)) txt.append(gifImage(m.gif, () => { if (atBottom) box.scrollTop = box.scrollHeight; }));
     else txt.append(richText(s, m.text || ""));
     body.append(txt);
+    if (m.text && !safeGif(m.gif) && m.uid !== state.me.uid) body.append(translateButton(() => m.text, body, "tr-btn subtle"));
     row.append(left, body);
     if (m.uid === state.me.uid || owner) {
       const del = el("button", "sm-del", "×"); del.type = "button"; del.title = "Apagar mensagem"; del.setAttribute("aria-label", "Apagar mensagem");

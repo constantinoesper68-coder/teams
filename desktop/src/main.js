@@ -186,7 +186,7 @@ function pickSource(sources) {
 const ALLOWED_HOSTS = [
   "api.binance.com", "data-api.binance.vision", "www.binance.com", "api.bybit.com", "api.coingecko.com",
   "api.dexscreener.com", "api.geckoterminal.com", "api.llama.fi", "api.hyperliquid.xyz", "lite-api.jup.ag",
-  "api-v3.raydium.io", "hn.algolia.com", "api.alternative.me", "mempool.space", "fapi.binance.com", "stablecoins.llama.fi", "dev.to", "api.rss2json.com",
+  "api-v3.raydium.io", "hn.algolia.com", "api.alternative.me", "api.mymemory.translated.net", "mempool.space", "fapi.binance.com", "stablecoins.llama.fi", "dev.to", "api.rss2json.com",
   "www.coindesk.com", "cointelegraph.com", "portaldobitcoin.uol.com.br", "livecoins.com.br",
   "tecnoblog.net", "canaltech.com.br", "www.theverge.com", "techcrunch.com", "github.blog", "www.smashingmagazine.com"
 ];

@@ -23,6 +23,8 @@ import { initDiscover } from "./discover.js";
 import { initPalette } from "./palette.js";
 import { initDesktop } from "./desktop-bridge.js";
 import { initPremium } from "./premium.js";
+import { initLangSettings } from "./lang.js";
+import { initCaptions } from "./captions.js";
 
 initTheme();
 initFx();
@@ -48,6 +50,8 @@ initDiscover();
 initPalette();
 initDesktop();
 initPremium();
+initLangSettings();
+initCaptions();
 closeChat();
 
 initAuth({

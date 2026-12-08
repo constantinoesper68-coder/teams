@@ -1,5 +1,6 @@
 // Grupos privados: até 10 participantes (você + 9 amigos), só amigos, só texto.
 import { db } from "./firebase.js";
+import { translateButton } from "./lang.js";
 import { bump } from "./stats.js";
 import { collection, doc, addDoc, updateDoc, query, where, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { $, toast, avatar } from "./utils.js";
@@ -174,6 +175,7 @@ function openGroup(g) {
       const m = d.data(), mine = m.uid === state.me.uid;
       const row = el("article", "group-msg" + (mine ? " mine" : ""));
       row.append(el("b", "", mine ? "Você" : (g.memberNames?.[m.uid] || "Membro")), safeGif(m.gif) ? gifImage(m.gif, () => { messages.scrollTop = messages.scrollHeight; }) : el("p", "", m.text || ""));
+      if (!mine && m.text && !safeGif(m.gif)) row.append(translateButton(() => m.text, row, "tr-btn subtle"));
       if (m.createdAt?.toDate) row.append(el("time", "", m.createdAt.toDate().toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })));
       messages.append(row);
     });
