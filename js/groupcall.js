@@ -151,6 +151,7 @@ function paintControls() {
   ui.cam.setAttribute("aria-pressed", String(!!gc.videoTrack));
   ui.cam.title = ui.cam.ariaLabel = gc.videoTrack ? "Desligar câmera" : "Ligar câmera";
   paintTile(gc.me.tile, { mic: micOn, cam: !!gc.videoTrack });
+  for (const id of ["u-mic", "vp-mic"]) { const b = $(id); if (b) { b.classList.toggle("off", !micOn); b.setAttribute("aria-pressed", String(!micOn)); } }
 }
 
 /* ---------- quem está falando ---------- */

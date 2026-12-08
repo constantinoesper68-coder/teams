@@ -110,6 +110,8 @@ export function initVoice() {
   // fora de uma chamada, o botão define como o microfone começa na próxima
   const toggleMic = () => {
     if (callInfo()) return $("c-mic").click();
+    const gcMic = document.querySelector("#gcall:not(.hidden) .gc-btn.mic");
+    if (gcMic) return gcMic.click();          // ligação em grupo, canal de voz ou reunião
     const off = !$("u-mic").classList.contains("off");
     $("u-mic").classList.toggle("off", off);
     $("u-mic").setAttribute("aria-pressed", String(off));

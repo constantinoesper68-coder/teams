@@ -399,3 +399,6 @@
 @media (hover:none){.tr-btn.subtle{opacity:1;position:static!important;background:none!important;border:0!important}}
 /* iPhone: botão para liberar o som da chamada */
 .sound-unlock{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;padding:12px 18px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer}
+.cc-box.cc-auto .cc-spoken{display:none}
+.cc-box:not(.cc-auto) .cc-model{display:none}
+.cc-voice input{accent-color:var(--accent)}
