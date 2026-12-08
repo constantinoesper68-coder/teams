@@ -169,7 +169,9 @@
 .meet-person input{width:auto}
 
 /* ---------- Descobrir ---------- */
-.disc-head{flex-wrap:wrap}
+.disc-head{flex-wrap:nowrap}
+.disc-head .disc-tabs{min-width:0;flex:1 1 auto}
+.disc-head>.grow{flex:0 0 0}
 .disc-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .disc-tab{padding:7px 12px;border-radius:20px;background:transparent;color:var(--muted);font-weight:600;white-space:nowrap}
 .disc-tab:hover{color:var(--text)}
@@ -303,3 +305,49 @@
 .pm-modal .wide{width:100%;margin-bottom:6px}
 @media (max-width:560px){.pm-plans{grid-template-columns:1fr}}
 .srv-card.pm-modal{max-width:640px}
+
+/* ---------- Descobrir › Análises ---------- */
+.fg{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.fg-dial{--v:50;width:130px;height:130px;border-radius:50%;display:grid;place-content:center;text-align:center;
+  background:radial-gradient(closest-side,var(--panel) 76%,transparent 77% 100%),conic-gradient(from -90deg,#ff5d73,#f2b66d 25%,#e6e36a 50%,#7fdc8a 75%,#3ee6a8 calc(var(--v)*1%),var(--panel2) 0)}
+.fg-dial b{font-size:34px;line-height:1}
+.fg-dial span{font-size:12px;color:var(--muted)}
+.fg-hist{display:flex;flex-direction:column;gap:8px}
+.fg-hist div{display:flex;flex-direction:column}
+.fg-hist small{color:var(--muted);font-size:12px}
+.src-credit{display:inline-block;margin-top:10px;font-size:12px;color:var(--muted)}
+.src-note{margin:10px 2px 0;font-size:12px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--panel2);font-variant-numeric:tabular-nums}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi b{font-size:17px}
+.perp{display:flex;flex-direction:column;gap:2px;overflow-x:auto}
+.perp-row{display:grid;grid-template-columns:70px 1fr 1fr 1fr 1.4fr;gap:10px;align-items:center;padding:7px 8px;border-radius:10px;font-variant-numeric:tabular-nums;min-width:520px}
+.perp-row:not(.head):hover{background:var(--hover)}
+.perp-row.head{color:var(--muted);font-size:12px}
+.ls{position:relative;display:block;height:22px;border-radius:6px;background:color-mix(in srgb,var(--danger) 45%,var(--panel2));overflow:hidden}
+.ls i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--success) 60%,var(--panel2))}
+.ls small{position:relative;display:block;text-align:center;font-size:12px;line-height:22px;font-weight:700}
+.bar-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:auto 4px;gap:2px 10px;align-items:center;padding:6px}
+.bar-row .dex-logo{grid-row:span 2}
+.bar-row .bar{grid-column:2/4;height:4px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.bar-row .bar i{display:block;height:100%;background:var(--accent)}
+.bar-val{font-variant-numeric:tabular-nums}
+.calc-form{display:grid;grid-template-columns:110px 1fr 1fr 1fr 1fr 150px auto;gap:8px;margin-bottom:12px}
+.calc-form select{padding:9px 10px;border-radius:8px}
+.calc-months{margin-top:10px}
+.calc-month{display:flex;gap:14px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.calc-month span:first-child{min-width:140px;text-transform:capitalize}
+.calc-ops{margin-top:10px;font-size:14px}
+.calc-ops summary{cursor:pointer;color:var(--accent)}
+.calc-op{display:flex;justify-content:space-between;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.calc-tools{display:flex;gap:12px;align-items:center;margin-top:10px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tool{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);text-decoration:none;border:1px solid transparent}
+.tool:hover{border-color:var(--accent)}
+.tool-top{display:flex;align-items:center;gap:8px}
+.tool-ico{font-size:20px}
+.tool-tag{margin-left:auto;font-size:11px;color:var(--muted);background:var(--input);padding:2px 8px;border-radius:20px;white-space:nowrap}
+.tool p{margin:0;font-size:13px;color:var(--muted);flex:1}
+.tool-go{font-size:13px;color:var(--accent);font-weight:700}
+@media (max-width:900px){.calc-form{grid-template-columns:1fr 1fr}}

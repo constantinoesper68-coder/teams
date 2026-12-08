@@ -24,6 +24,7 @@ function items() {
   go("🧭", "Descobrir", "Notícias de cripto, tecnologia e desenvolvimento", "Tela", () => openDiscover());
   go("🪙", "Cripto", "Cotações e tokens em destaque", "Tela", () => openDiscover("crypto"));
   go("🦄", "DEX", "Hyperliquid, Jupiter, Raydium, Uniswap…", "Tela", () => openDiscover("dex"));
+  go("📈", "Análises", "Medo e ganância, on-chain, derivativos, DeFi, calculadora", "Tela", () => openDiscover("insights"));
   go("📅", "Calendário", "Reuniões marcadas", "Tela", () => openCalendar());
   go("🔔", "Atividade", "Menções, convites e tarefas", "Tela", () => setTimeout(toggleActivity, 0));
   go("👥", "Amigos", "Lista de amigos e pedidos", "Tela", () => $("home").click());

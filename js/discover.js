@@ -18,6 +18,7 @@ import { sfx } from "./sound.js";
 import { friendList } from "./friends.js";
 import { myServers } from "./servers.js";
 import { sendTextTo } from "./chat.js";
+import { renderInsights } from "./insights.js";
 import { el, svg, button, iconBtn, modal, store, ago, desktop, focusMain } from "./ui.js";
 
 /* ---------- fontes ---------- */
@@ -43,6 +44,7 @@ const TABS = [
   { id: "foryou", label: "Para você", ico: "✨" },
   { id: "crypto", label: "Cripto", ico: "🪙" },
   { id: "dex", label: "DEX", ico: "🦄" },
+  { id: "insights", label: "Análises", ico: "📈" },
   { id: "tech", label: "Tecnologia", ico: "💡" },
   { id: "dev", label: "Desenvolvimento", ico: "👩‍💻" }
 ];
@@ -514,6 +516,7 @@ function render() {
   body.replaceChildren();
   if (tab === "crypto") renderCrypto(body);
   else if (tab === "dex") renderDex(body);
+  else if (tab === "insights") renderInsights(body, { section, fill, getJSON, fmtBig, fmtUsd, pct });
   else if (tab === "tech") renderNews(body, "tech", "💡 Tecnologia", "Tecnoblog, Canaltech, The Verge, TechCrunch");
   else if (tab === "dev") renderNews(body, "dev", "👩‍💻 Desenvolvimento", "Hacker News, DEV, GitHub Blog, Smashing Magazine");
   else {
