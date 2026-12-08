@@ -1,0 +1,38 @@
+{
+  "name": "papo-desktop",
+  "productName": "Papo",
+  "version": "1.0.0",
+  "description": "Papo para Windows, macOS e Linux",
+  "main": "src/main.js",
+  "author": "Papo",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "copy-web": "node scripts/copy-web.js",
+    "start": "npm run copy-web && electron .",
+    "dist": "npm run copy-web && electron-builder",
+    "dist:win": "npm run copy-web && electron-builder --win",
+    "dist:mac": "npm run copy-web && electron-builder --mac",
+    "dist:linux": "npm run copy-web && electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.papo.desktop",
+    "productName": "Papo",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "web/**/*", "build/tray*.png", "build/icon.png", "build/badge.png", "package.json"],
+    "win": { "target": ["nsis", "portable"], "icon": "build/icon.ico" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Papo" },
+    "mac": {
+      "target": ["dmg"], "category": "public.app-category.social-networking", "icon": "build/icon.png",
+      "extendInfo": {
+        "NSCameraUsageDescription": "O Papo usa a câmera nas chamadas de vídeo.",
+        "NSMicrophoneUsageDescription": "O Papo usa o microfone nas chamadas e nos áudios."
+      }
+    },
+    "linux": { "target": ["AppImage", "deb"], "category": "Network;Chat", "icon": "build/icon.png" }
+  }
+}

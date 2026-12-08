@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Compartilhar tela</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:14px system-ui,sans-serif;background:#1b1736;color:#ece9ff;display:flex;flex-direction:column;height:100vh}
+  header{padding:16px 20px 6px}h1{margin:0;font-size:18px}p{margin:4px 0 0;color:#a49ecb}
+  nav{display:flex;gap:6px;padding:10px 20px}
+  nav button{border:0;border-radius:20px;padding:7px 14px;background:#2a2450;color:#ece9ff;cursor:pointer;font:inherit;font-weight:600}
+  nav button.on{background:#8b6cff}
+  main{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:8px 20px 20px;align-content:start}
+  .src{border:2px solid transparent;border-radius:12px;background:#2a2450;padding:8px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+  .src:hover,.src:focus{border-color:#8b6cff;outline:none}
+  .src img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#110e24;border-radius:8px}
+  .src span{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  footer{display:flex;justify-content:flex-end;padding:12px 20px;border-top:1px solid #322b5c}
+  footer button{border:0;border-radius:8px;padding:9px 16px;background:#2a2450;color:#ece9ff;cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<header><h1>Compartilhar tela</h1><p>Escolha o que as outras pessoas vão ver.</p></header>
+<nav><button type="button" class="on" data-kind="screen">Telas inteiras</button><button type="button" data-kind="window">Janelas</button></nav>
+<main id="list"></main>
+<footer><button type="button" id="cancel">Cancelar</button></footer>
+<script>
+  let all = [], kind = "screen";
+  const list = document.getElementById("list");
+  function paint() {
+    list.replaceChildren();
+    all.filter(s => (kind === "screen") === s.screen).forEach(s => {
+      const b = document.createElement("button"); b.className = "src"; b.type = "button";
+      const img = document.createElement("img"); img.src = s.thumb; img.alt = "";
+      const t = document.createElement("span"); t.textContent = s.name;
+      b.append(img, t); b.onclick = () => window.picker.choose(s.id);
+      list.append(b);
+    });
+  }
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    kind = b.dataset.kind; document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b)); paint();
+  });
+  document.getElementById("cancel").onclick = () => window.picker.choose(null);
+  addEventListener("keydown", e => { if (e.key === "Escape") window.picker.choose(null); });
+  window.picker.sources().then(s => { all = s; paint(); });
+</script>
+</body>
+</html>
