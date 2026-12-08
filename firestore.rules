@@ -4,7 +4,7 @@ rules_version = '2';
 // Regras COMPLETAS do Firestore para o Papo (projeto batepapo-98aae)
 // Cobrem tudo o que o app usa: perfis, amizades, conversas, chamadas,
 // grupos, servidores, jogos, insígnias, Atividade, Calendário,
-// Tarefas, Notas e a lista de espera do Premium.
+// Tarefas, Notas, a lista de espera do Premium e a seção Idiomas.
 //
 // Como publicar: Firebase Console › Firestore Database › Regras ›
 // apague tudo, cole este arquivo inteiro e clique em "Publicar".
@@ -216,6 +216,67 @@ service cloud.firestore {
       allow delete: if signedIn() && old().owner == me();
 
       match /calls/{callId}/{sub=**} { allow read, write: if meetingMember(mid); }
+    }
+
+    // ---------- Idiomas (aprender línguas) ----------
+    // perfil público do aluno: XP, liga, sequência e línguas (para ranking e parceiros)
+    match /learners/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid)
+        && data().name is string && data().name.size() <= 20
+        && data().native is string && data().native.size() <= 5
+        && data().learning is list && data().learning.size() <= 30
+        && data().xp is number && data().weekXp is number
+        && data().lw is map && data().lw.size() <= 2;
+      allow delete: if isMe(uid);
+      // progresso privado de cada língua (unidades e revisão espaçada)
+      match /srs/{lang} { allow read, write: if isMe(uid); }
+    }
+
+    // frases traduzidas, compartilhadas por todos; só nativos corrigem as que já existem
+    match /langPacks/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && data().by == me()
+        && data().lang is string && data().unit is string && id == data().lang + '_' + data().unit
+        && data().items is map && data().items.size() <= 40;
+      allow update: if signedIn()
+        && data().lang == old().lang && data().unit == old().unit && data().items.size() <= 40
+        && data().items.diff(old().items).removedKeys().size() == 0
+        && (
+          (changed().hasOnly(['items']) && data().items.diff(old().items).changedKeys().size() == 0)
+          || (changed().hasOnly(['items', 'fixedBy', 'fixedAt']) && data().fixedBy == me()
+              && get(/databases/$(database)/documents/learners/$(me())).data.native == old().lang)
+        );
+      allow delete: if false;
+    }
+
+    // desafios entre amigos: cada um só grava a própria pontuação, uma vez
+    match /langChallenges/{id} {
+      allow read: if signedIn() && (old().from == me() || old().to == me());
+      allow create: if signedIn() && data().from == me()
+        && data().to is string && data().to != me()
+        && data().scores is map && data().scores.size() == 0;
+      allow update: if signedIn() && (old().from == me() || old().to == me())
+        && changed().hasOnly(['scores'])
+        && data().scores.diff(old().scores).affectedKeys().hasOnly([me()])
+        && !(me() in old().scores);
+      allow delete: if false;
+    }
+
+    // quem entrou pelo convite de quem (prêmio para os dois)
+    match /referrals/{uid} {
+      allow read: if signedIn();
+      allow create: if isMe(uid) && data().by is string && data().by != me();
+      allow update, delete: if false;
+    }
+
+    // grupos de estudo (cada um aponta para um servidor do dono)
+    match /studyGroups/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && data().owner == me()
+        && data().name is string && data().name.size() <= 40 && textOk('about', 120)
+        && data().serverId is string && serverOwner(data().serverId);
+      allow update, delete: if signedIn() && old().owner == me();
     }
 
     // qualquer outro caminho fica fechado
