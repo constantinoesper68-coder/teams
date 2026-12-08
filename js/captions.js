@@ -327,6 +327,8 @@ function watchRoom() {
 }
 
 /* ---------- liga/desliga ---------- */
+export const captionsOn = () => on;
+export const transcriptText = () => transcript.length ? buildTranscript() : "";
 export function toggleCaptions(quiet = false) {
   if (!where()) return toast("As legendas funcionam durante uma chamada.");
   on = !on;
@@ -345,11 +347,14 @@ export function toggleCaptions(quiet = false) {
   syncButtons(); paint();
 }
 
-function download() {
-  if (!transcript.length) return toast("A transcrição ainda está vazia.");
+function buildTranscript() {
   const w = where();
   const lines = transcript.map(l => `[${hhmm(new Date(l.at))}] ${l.who}: ${l.text}${l.translated ? `\n          (${langName(langPrefs.target)}) ${l.translated}` : ""}`);
-  const txt = `Transcrição · ${w?.title || "chamada"} · ${new Date().toLocaleString("pt-BR")}\n\n${lines.join("\n")}\n`;
+  return `Transcrição · ${w?.title || "chamada"} · ${new Date().toLocaleString("pt-BR")}\n\n${lines.join("\n")}\n`;
+}
+function download() {
+  if (!transcript.length) return toast("A transcrição ainda está vazia.");
+  const txt = buildTranscript();
   const a = el("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
   a.download = "transcricao-papo.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

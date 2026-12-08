@@ -25,6 +25,7 @@ import { initDesktop } from "./desktop-bridge.js";
 import { initPremium } from "./premium.js";
 import { initLangSettings } from "./lang.js";
 import { initCaptions } from "./captions.js";
+import { initRecording } from "./record.js";
 
 initTheme();
 initFx();
@@ -52,6 +53,7 @@ initDesktop();
 initPremium();
 initLangSettings();
 initCaptions();
+initRecording();
 closeChat();
 
 initAuth({

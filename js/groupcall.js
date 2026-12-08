@@ -49,6 +49,7 @@ export const inGroupCall = () => gc?.group ? gc.group.id : null;
 // sala de voz de servidor em que estou (ou null)
 // sala em que estou (grupo ou canal de voz): usada pelas Atividades
 export const roomInfo = () => gc ? { base: gc.base, callId: gc.callId, title: gc.title } : null;
+export const roomStream = () => gc?.stream || null;
 export const roomMicOn = () => gc ? gc.stream?.getAudioTracks()[0]?.enabled !== false : null;
 export const voiceRoom = () => gc?.voice ? { serverId: gc.voice.serverId, channelId: gc.voice.channelId } : null;
 
