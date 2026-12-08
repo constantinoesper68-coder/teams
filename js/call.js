@@ -16,6 +16,7 @@ import { getRtcConfig } from "./config.js";
 import { collection, doc, addDoc, setDoc, updateDoc, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { $, avatar, toast, playMedia } from "./utils.js";
+import { askQuality, captureScreen, tuneSender, presenterBar, viewerTools } from "./screenshare.js";
 import { state } from "./state.js";
 
 const RING_TIMEOUT = 45000;   // desiste de chamar após 45 s
@@ -186,6 +187,7 @@ function createPeer(ref, cfg) {
       if (e.track.kind === "video") {
         c.remoteScreen = stream;
         $("screen-video").srcObject = stream;
+        viewerTools($("screen-video"), $("stage"));
         updateStage();
         if (narrow()) setFull(true);
       }
@@ -292,9 +294,11 @@ async function startShare() {
   if (!c) return;
   if (c.screenStream) return stopShare();
   if (!c.dcOpen) return toast("Espere a chamada conectar para compartilhar a tela.");
+  const choice = await askQuality();
+  if (!choice || call !== c) return;
   let ss;
   try {
-    ss = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: true });
+    ss = await captureScreen(choice);
   } catch (e) {
     if (e.name !== "NotAllowedError") toast("Não foi possível compartilhar a tela.");
     return;
@@ -302,10 +306,12 @@ async function startShare() {
   if (call !== c) { ss.getTracks().forEach(t => t.stop()); return; }
   c.screenStream = ss;
   const vt = ss.getVideoTracks()[0];
-  if ("contentHint" in vt) vt.contentHint = "detail";     // prioriza nitidez do texto
   vt.addEventListener("ended", stopShare);                  // botão "Parar de compartilhar" do navegador
   sendSignal(c, { screen: { on: true, id: ss.id } });       // avisa ANTES de mandar as trilhas
   c.screenSenders = ss.getTracks().map(t => c.pc.addTrack(t, ss));
+  const vs = c.screenSenders.find(s => s.track?.kind === "video");
+  setTimeout(() => tuneSender(vs, choice), 1500);          // depois da renegociação
+  presenterBar($("call"), { track: () => c.screenStream?.getVideoTracks()[0], senders: () => vs ? [vs] : [], onStop: stopShare });
   updateStage();
   emit("shareState", true);
 }
@@ -319,6 +325,7 @@ function stopShare() {
   c.screenSenders.forEach(s => { try { c.pc.removeTrack(s); } catch (e) { /* já removida */ } });
   c.screenSenders = [];
   ss.getTracks().forEach(t => t.stop());
+  document.querySelector("#call .ss-live")?.remove();
   updateStage();
   emit("shareState", false);
 }
@@ -484,6 +491,7 @@ function cleanup() {
   $("local-video").srcObject = null;
   $("remote-video").srcObject = null;
   $("screen-video").srcObject = null;
+  document.querySelectorAll("#call .ss-live, #stage .ss-view").forEach(n => n.remove());
   // quem ligou registra a chamada na conversa
   if (c.role === "caller" && c.created) {
     emit("calllog", {

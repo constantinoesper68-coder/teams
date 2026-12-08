@@ -7,6 +7,7 @@ const THEMES = [
   { id: "ash",   name: "Cinza" },
   { id: "dark",  name: "Escuro" },
   { id: "onyx",  name: "Onyx" },
+  { id: "x",     name: "Noite X" },
   { id: "papo",  name: "Papo" }
 ];
 

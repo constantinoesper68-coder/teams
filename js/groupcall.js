@@ -19,6 +19,7 @@ import { getRtcConfig } from "./config.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, addDoc, getDocFromServer, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { $, toast, avatar, playMedia } from "./utils.js";
+import { askQuality, captureScreen, tuneSender, presenterBar, viewerTools } from "./screenshare.js";
 import { state } from "./state.js";
 import { sfx, audioContext } from "./sound.js";
 import { setInCall } from "./social.js";
@@ -89,16 +90,18 @@ function ensureUI() {
   const S = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const mic = mk("mic", "Silenciar microfone", S('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/><path class="slash" d="M3 3l18 18"/>'));
   const cam = mk("cam", "Ligar câmera", S('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/><path class="slash" d="M3 3l18 18"/>'));
+  const share = mk("share", "Apresentar tela", S('<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M12 13V8M9.5 10.5 12 8l2.5 2.5"/>'));
   const act = mk("act act-trigger", "Atividades", S('<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4a2 2 0 0 1 1.4-.6h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.4A4 4 0 0 0 17.3 5z"/>'));
   const end = mk("end", "Sair da ligação", S('<path d="M3 15c5-6 13-6 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/>'));
-  bar.append(mic, cam, act, end);
+  bar.append(mic, cam, ...(navigator.mediaDevices?.getDisplayMedia ? [share] : []), act, end);
 
   root.append(head, grid, bar);
   document.body.append(root);
-  ui = { root, title, sub, grid, mic, cam, end, minBtn };
+  ui = { root, title, sub, grid, mic, cam, share, end, minBtn };
 
   mic.onclick = toggleMic;
   cam.onclick = toggleCam;
+  share.onclick = toggleShare;
   act.onclick = e => { e.stopPropagation(); document.dispatchEvent(new CustomEvent("openactivities", { detail: { anchor: act } })); };
   end.onclick = leaveGroupCall;
   minBtn.onclick = () => {
@@ -123,7 +126,12 @@ function makeTile(name, photo, local) {
   ui.grid.append(root);
   return { root, video, status };
 }
-function paintTile(t, { cam, mic, status }) {
+function paintTile(t, { cam, mic, status, screen }) {
+  if (screen !== undefined) {
+    t.root.classList.toggle("screen", !!screen);
+    if (screen && !t.root.classList.contains("local")) viewerTools(t.video, t.root);
+    if (!screen) t.root.querySelector(".ss-view")?.remove();
+  }
   if (cam !== undefined) t.root.classList.toggle("has-cam", !!cam);
   if (mic !== undefined) t.root.classList.toggle("muted", mic === false);
   if (status !== undefined) t.status.textContent = status;
@@ -208,7 +216,7 @@ function addPeer(c, uid, d) {
   p.tile.video.srcObject = p.stream;
   Object.assign(p.tile.root.dataset, { uid, name: p.name });
   p.tile.video.muted = $("u-deaf").classList.contains("off");
-  paintTile(p.tile, { cam: p.cam, mic: p.mic, status: "Conectando…" });
+  paintTile(p.tile, { cam: p.cam, mic: p.mic, screen: !!d.screen, status: "Conectando…" });
   const early = c.early.get(uid + ":" + d.sid);
   if (early) { p.pending.push(...early); c.early.delete(uid + ":" + d.sid); }
   c.peers.set(uid, p);
@@ -258,7 +266,7 @@ async function callPeer(c, p) {
     const pc = newPc(c, p);
     c.stream.getAudioTracks().forEach(t => pc.addTrack(t, c.stream));
     // sempre existe uma linha de vídeo "sendrecv": ligar/desligar a câmera depois não precisa renegociar
-    p.videoSender = pc.addTransceiver(c.videoTrack || "video", { direction: "sendrecv", streams: [c.stream] }).sender;
+    p.videoSender = pc.addTransceiver(c.screenTrack || c.videoTrack || "video", { direction: "sendrecv", streams: [c.stream] }).sender;
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     if (gc !== c) return;
@@ -280,7 +288,8 @@ async function onOffer(c, d) {
       if (t.receiver.track.kind !== "video") return;
       t.direction = "sendrecv";
       p.videoSender = t.sender;
-      if (c.videoTrack) t.sender.replaceTrack(c.videoTrack).catch(() => {});
+      const out = c.screenTrack || c.videoTrack;
+      if (out) t.sender.replaceTrack(out).catch(() => {});
     });
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -336,7 +345,7 @@ function watchPeers(c) {
       if (p && p.sid !== d.sid) { dropPeer(c, uid); p = null; }   // a pessoa saiu e entrou de novo
       if (p) {
         p.cam = !!d.cam; p.mic = d.mic !== false;
-        paintTile(p.tile, { cam: p.cam, mic: p.mic });
+        paintTile(p.tile, { cam: p.cam, mic: p.mic, screen: !!d.screen });
         return;
       }
       const alive = Date.now() - (ms(d.at) ?? Date.now()) < STALE_MS;
@@ -460,6 +469,8 @@ export async function leaveGroupCall() {
   c.me.meter?.stop();
   c.stream.getTracks().forEach(t => t.stop());
   c.videoTrack?.stop();
+  c.screenTrack?.stop(); c.screenTrack = null;
+  ui?.root.querySelector(".ss-live")?.remove();
   const wasLast = c.peers.size === 0;
   c.peers.clear();
   if (ui) { ui.root.classList.add("hidden"); ui.grid.replaceChildren(); }
@@ -493,7 +504,7 @@ async function toggleCam() {
   const c = gc; if (!c) return;
   if (c.videoTrack) {
     const t = c.videoTrack; c.videoTrack = null;
-    c.peers.forEach(p => p.videoSender?.replaceTrack(null).catch(() => {}));
+    if (!c.screenTrack) c.peers.forEach(p => p.videoSender?.replaceTrack(null).catch(() => {}));
     t.stop();
     c.me.tile.video.srcObject = null;
   } else {
@@ -502,9 +513,51 @@ async function toggleCam() {
     catch (e) { return toast(mediaError(e)); }
     if (gc !== c) { s.getTracks().forEach(t => t.stop()); return; }
     c.videoTrack = s.getVideoTracks()[0];
-    c.peers.forEach(p => p.videoSender?.replaceTrack(c.videoTrack).catch(() => {}));
-    c.me.tile.video.srcObject = new MediaStream([c.videoTrack]);
+    if (!c.screenTrack) {
+      c.peers.forEach(p => p.videoSender?.replaceTrack(c.videoTrack).catch(() => {}));
+      c.me.tile.video.srcObject = new MediaStream([c.videoTrack]);
+    }
   }
   paintControls();
-  updateDoc(peerRef(c, state.me.uid), { cam: !!c.videoTrack }).catch(console.warn);
+  updateDoc(peerRef(c, state.me.uid), { cam: !!(c.videoTrack || c.screenTrack) }).catch(console.warn);
+}
+
+/* ---------- apresentar a tela: troca a imagem da câmera pela da tela ---------- */
+async function toggleShare() {
+  const c = gc; if (!c) return;
+  if (c.screenTrack) return stopShare();
+  const choice = await askQuality();
+  if (!choice || gc !== c) return;
+  let ss;
+  try { ss = await captureScreen({ ...choice, audio: false }); }
+  catch (e) { if (e.name !== "NotAllowedError") toast("Não foi possível apresentar a tela."); return; }
+  if (gc !== c) { ss.getTracks().forEach(t => t.stop()); return; }
+  c.screenTrack = ss.getVideoTracks()[0];
+  c.screenTrack.addEventListener("ended", stopShare);
+  await Promise.all([...c.peers.values()].map(p => p.videoSender?.replaceTrack(c.screenTrack).then(() => tuneSender(p.videoSender, choice)).catch(() => {})));
+  c.me.tile.video.srcObject = new MediaStream([c.screenTrack]);
+  paintTile(c.me.tile, { cam: true, screen: true });
+  paintShare();
+  presenterBar(ui.root, {
+    track: () => gc?.screenTrack,
+    senders: () => [...(gc?.peers.values() || [])].map(p => p.videoSender).filter(Boolean),
+    onStop: stopShare
+  });
+  updateDoc(peerRef(c, state.me.uid), { cam: true, screen: true }).catch(console.warn);
+}
+function stopShare() {
+  const c = gc; if (!c?.screenTrack) return;
+  const t = c.screenTrack; c.screenTrack = null; t.stop();
+  c.peers.forEach(p => p.videoSender?.replaceTrack(c.videoTrack || null).catch(() => {}));
+  c.me.tile.video.srcObject = c.videoTrack ? new MediaStream([c.videoTrack]) : null;
+  paintTile(c.me.tile, { cam: !!c.videoTrack, screen: false });
+  ui.root.querySelector(".ss-live")?.remove();
+  paintShare();
+  updateDoc(peerRef(c, state.me.uid), { cam: !!c.videoTrack, screen: false }).catch(console.warn);
+}
+function paintShare() {
+  const on = !!gc?.screenTrack;
+  ui.share.classList.toggle("on", on);
+  ui.share.setAttribute("aria-pressed", String(on));
+  ui.share.title = on ? "Parar de apresentar" : "Apresentar tela";
 }
