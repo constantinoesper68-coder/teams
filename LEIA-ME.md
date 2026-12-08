@@ -87,3 +87,11 @@ O app copia o site para `desktop/web` sozinho a cada `npm start` / `npm run dist
 **Novos:** `js/ui.js`, `js/inbox.js` (Atividade), `js/calendar.js`, `js/workspace.js` (Tarefas e Notas), `js/discover.js`, `js/insights.js`, `js/palette.js` (Ctrl+K), `js/desktop-bridge.js`, `css/workspace.css`, `js/premium.js`, `manifest.webmanifest`, `assets/icon-192.png`, `assets/icon-512.png`, `firestore.rules`, pasta `desktop/`.
 
 **Alterados (pequenas ligações):** `index.html` (botões na barra, telas novas), `js/main.js`, `js/nav.js`, `js/servers.js` (menções, abas, abrir canal pela Atividade), `js/groupcall.js` (sala de reunião), `js/chat.js` (enviar texto ao compartilhar), `js/groups.js` (lista para a busca), `js/notify.js` (notificação e contador no Desktop), `js/utils.js` (correção do Esc), `js/config.js` (Firebase novo).
+
+## Tradução nas chamadas e gravação
+
+- **CC → Reconhecer: Automático** (padrão): o seu aparelho escuta o áudio que chega de cada pessoa, descobre o idioma sozinho (Whisper rodando no navegador, grátis, sem servidor) e traduz para o idioma escolhido em "Traduzir para". Na primeira vez baixa o modelo (75 a 480 MB, conforme a "Precisão") e depois fica no cache. Funciona melhor em computador ou celular recente; com WebGPU é bem mais rápido.
+- **🔊 Ouvir traduzido**: lê em voz alta a tradução (voz sintética do aparelho) e deixa a voz original baixinha. Há alguns segundos de atraso.
+- **Mudo**: no modo automático a sua voz nunca é transcrita no seu aparelho; quem está no mudo não envia áudio, então nada é transcrito do outro lado.
+- **REC**: pede permissão a todos na chamada; só grava se todos aceitarem. Mostra "● Gravando" para todos e salva o áudio (.webm/.m4a) e/ou a transcrição (.txt) só no aparelho de quem gravou.
+- **iPhone**: se a chamada ficar sem som, toque no botão "🔊 Toque aqui para ativar o som". Entre redes móveis diferentes, configure um servidor TURN em `js/config.js` (Metered tem plano grátis).
