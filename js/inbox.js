@@ -20,7 +20,8 @@ const KIND = {
   meeting: { ico: "📅", label: "convidou você para uma reunião" },
   task: { ico: "✅", label: "atribuiu uma tarefa a você" },
   note: { ico: "📝", label: "editou as notas" },
-  news: { ico: "📰", label: "compartilhou uma notícia" }
+  news: { ico: "📰", label: "compartilhou uma notícia" },
+  duel: { ico: "⚔️", label: "desafiou você em Idiomas" }
 };
 
 let items = [], unsub = null, first = true, open = false;

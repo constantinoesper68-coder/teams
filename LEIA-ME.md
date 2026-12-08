@@ -95,3 +95,15 @@ O app copia o site para `desktop/web` sozinho a cada `npm start` / `npm run dist
 - **Mudo**: no modo automático a sua voz nunca é transcrita no seu aparelho; quem está no mudo não envia áudio, então nada é transcrito do outro lado.
 - **REC**: pede permissão a todos na chamada; só grava se todos aceitarem. Mostra "● Gravando" para todos e salva o áudio (.webm/.m4a) e/ou a transcrição (.txt) só no aparelho de quem gravou.
 - **iPhone**: se a chamada ficar sem som, toque no botão "🔊 Toque aqui para ativar o som". Entre redes móveis diferentes, configure um servidor TURN em `js/config.js` (Metered tem plano grátis).
+
+## Idiomas: aprenda qualquer língua (botão 文A na barra da esquerda)
+
+- **Mais de 90 línguas.** O currículo (16 unidades, do "Olá" a planos e opiniões) é do próprio Papo. Para cada língua, as frases são traduzidas uma vez pelo tradutor grátis (tradutor do Chrome ou MyMemory) e guardadas no Firestore (`langPacks`) para todo mundo. Quem marca a língua como nativa pode corrigir as frases (✏️ em "Ver as frases").
+- **Lições de 3 minutos:** palavra nova com áudio, escolher o sentido, escolher a frase, montar com blocos, ouvir e montar, escrever, falar no microfone (pontuação de pronúncia) e ligar pares. Errou? A frase volta no fim da lição.
+- **Teste de nível** ao começar uma língua e **"Testar e pular"** em qualquer unidade.
+- **Revisão espaçada** (caixas de Leitner): cada frase volta pouco antes de você esquecer.
+- **Gamificação:** XP com combo, meta diária, sequência 🔥 com escudo, faíscas ⚡, loja (escudo e XP em dobro), 3 missões por dia com baú, 18 medalhas e ligas semanais do Bairro à Galáxia.
+- **Social (faz o app crescer e usar o chat):** parceiros nativos (troca perfeita quando a pessoa aprende a sua língua), botões de conversar e ligar, desafios entre amigos enviados pelo chat e pela Atividade, frase do dia para mandar a um amigo, cartão de progresso para compartilhar, convite com ⚡20 para os dois e grupos de estudo que viram servidores do Papo.
+- Voz: a pronúncia usa as vozes do aparelho; o microfone usa o reconhecimento de voz do navegador (Chrome, Edge e Safari, fora de chamadas).
+- Arquivos: `js/idiomas.js` (telas), `js/idiomas-core.js` (motor), `js/idiomas-lesson.js` (lição), `js/idiomas-social.js` (parte social), `js/idiomas-data.js` (currículo e línguas), `css/idiomas.css`.
+- Firestore novo: `learners`, `learners/{uid}/srs`, `langPacks`, `langChallenges`, `referrals`, `studyGroups` (regras em `firestore.rules`).

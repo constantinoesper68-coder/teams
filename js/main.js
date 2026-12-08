@@ -26,6 +26,7 @@ import { initPremium } from "./premium.js";
 import { initLangSettings } from "./lang.js";
 import { initCaptions } from "./captions.js";
 import { initRecording } from "./record.js";
+import { initIdiomas, startIdiomas, stopIdiomas } from "./idiomas.js";
 
 initTheme();
 initFx();
@@ -54,10 +55,11 @@ initPremium();
 initLangSettings();
 initCaptions();
 initRecording();
+initIdiomas();
 closeChat();
 
 initAuth({
-  onLogin() { setTab("online"); startSocial(); startFriends(); startCalls(); startGroups(); startServers(); startActivities(); startStats(); startInbox(); startCalendar(); },
-  onLogout() { stopCalendar(); stopInbox(); stopStats(); stopActivities(); stopSoundboard(); stopServers(); stopGroups(); stopCalls(); stopLoop("ring"); stopLoop("wait"); closeChat(true); stopFriends(); stopSocial(); },
+  onLogin() { setTab("online"); startSocial(); startFriends(); startCalls(); startGroups(); startServers(); startActivities(); startStats(); startInbox(); startCalendar(); startIdiomas().catch(e => console.warn("Idiomas", e)); },
+  onLogout() { stopIdiomas(); stopCalendar(); stopInbox(); stopStats(); stopActivities(); stopSoundboard(); stopServers(); stopGroups(); stopCalls(); stopLoop("ring"); stopLoop("wait"); closeChat(true); stopFriends(); stopSocial(); },
   beforeLogout: async () => { await hangup(); await flushStats(); await goOffline(); }
 });

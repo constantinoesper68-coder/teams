@@ -207,6 +207,7 @@ async function createServer(name, icon, tpl) {
   pendingOpen = id;
   tryPendingOpen();
   sfx("success");
+  return { id, code };
 }
 
 /* ---------- entrar por convite ---------- */
@@ -894,3 +895,7 @@ export function stopServers() {
   $("app").classList.remove("in-server");
   document.querySelectorAll(".srv-modal").forEach(m => m.remove());
 }
+
+// usados pela seção Idiomas (grupos de estudo viram servidores)
+export const createServerFrom = (name, tpl) => createServer(name, "", tpl);
+export const joinServerByCode = (serverId, code) => joinServer(serverId, code);
