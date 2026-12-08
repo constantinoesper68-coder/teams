@@ -18,7 +18,7 @@ import { db } from "./firebase.js";
 import { getRtcConfig } from "./config.js";
 import { collection, doc, setDoc, updateDoc, deleteDoc, addDoc, getDocFromServer, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { $, toast, avatar } from "./utils.js";
+import { $, toast, avatar, playMedia } from "./utils.js";
 import { state } from "./state.js";
 import { sfx, audioContext } from "./sound.js";
 import { setInCall } from "./social.js";
@@ -220,7 +220,9 @@ function newPc(c, p) {
   pc.onicecandidate = e => { if (e.candidate) sendSig(c, p, "candidate", e.candidate.toJSON()); };
   pc.ontrack = e => {
     if (!p.stream.getTracks().includes(e.track)) p.stream.addTrack(e.track);
-    p.tile.video.play?.().catch(() => {});
+    if (p.tile.video.srcObject !== p.stream) p.tile.video.srcObject = p.stream;
+    playMedia(p.tile.video);
+    e.track.onunmute = () => playMedia(p.tile.video);
   };
   pc.onconnectionstatechange = () => {
     if (gc !== c || p.pc !== pc) return;

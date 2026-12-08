@@ -97,3 +97,28 @@ export function toast(msg, ms = 4000) {
   setTimeout(() => t.classList.add("out"), ms - 250);
   setTimeout(() => t.remove(), ms);
 }
+
+/* ---------- iPhone/iPad e Safari ----------
+   No iOS todo navegador (Safari, Chrome, Edge…) usa o motor do Safari. */
+export const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const isWebKit = isIOS || /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent);
+
+/* Toca áudio/vídeo da chamada. Se o navegador bloquear (iPhone costuma
+   bloquear som que começa sem toque), mostra "Toque para ativar o som". */
+let unlockBtn = null;
+function showUnlock() {
+  if (unlockBtn) return;
+  unlockBtn = document.createElement("button");
+  unlockBtn.type = "button"; unlockBtn.className = "sound-unlock";
+  unlockBtn.textContent = "🔊 Toque aqui para ativar o som da chamada";
+  unlockBtn.onclick = () => {
+    document.querySelectorAll("video, audio").forEach(m => { if (m.srcObject && m.paused) m.play().catch(() => {}); });
+    unlockBtn.remove(); unlockBtn = null;
+  };
+  document.body.append(unlockBtn);
+}
+export function playMedia(m) {
+  if (!m) return;
+  const p = m.play?.();
+  if (p?.catch) p.catch(e => { if (e?.name === "NotAllowedError") showUnlock(); });
+}

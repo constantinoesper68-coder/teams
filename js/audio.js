@@ -1,6 +1,6 @@
 /* Supressão de ruído, teste de microfone e menu de cada participante da chamada.
    As escolhas ficam salvas só neste aparelho. */
-import { $, toast } from "./utils.js";
+import { $, toast, isWebKit } from "./utils.js";
 import { callInfo } from "./call.js";
 import { friendList, openContact } from "./friends.js";
 import { openChat } from "./chat.js";
@@ -30,6 +30,9 @@ const inVolume = () => (prefs.inVol ?? 100) / 100;
 export async function trackMic(stream) {
   const raw = stream.getAudioTracks()[0];
   if (!raw) return stream;
+  // iPhone/Safari: passar o microfone pelo WebAudio faz a chamada sair muda.
+  // Lá o microfone vai direto (o volume de entrada fica sem efeito).
+  if (isWebKit) return stream;
   inCtx ||= new AudioContext();
   await Promise.race([inCtx.resume(), new Promise(r => setTimeout(r, 800))]);
   if (inCtx.state !== "running") return stream;      // sem processamento é melhor que mudo

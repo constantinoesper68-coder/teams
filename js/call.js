@@ -15,7 +15,7 @@ import { db } from "./firebase.js";
 import { getRtcConfig } from "./config.js";
 import { collection, doc, addDoc, setDoc, updateDoc, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { $, avatar, toast } from "./utils.js";
+import { $, avatar, toast, playMedia } from "./utils.js";
 import { state } from "./state.js";
 
 const RING_TIMEOUT = 45000;   // desiste de chamar após 45 s
@@ -192,6 +192,11 @@ function createPeer(ref, cfg) {
       return;
     }
     if (!c.remote.getTracks().includes(e.track)) c.remote.addTrack(e.track);
+    // iPhone: precisa religar o player e dar play quando a faixa chega
+    const v = $("remote-video");
+    if (v.srcObject !== c.remote) v.srcObject = c.remote;
+    playMedia(v);
+    e.track.onunmute = () => playMedia(v);
   };
 
   const mine = collection(ref, c.role === "caller" ? "callerCandidates" : "calleeCandidates");

@@ -6,6 +6,7 @@
      sem chave, com limite diário de caracteres).
    ========================================================== */
 import { store } from "./ui.js";
+import { isIOS } from "./utils.js";
 
 export const LANGS = [
   ["pt", "Português", "pt-BR"], ["en", "English", "en-US"], ["es", "Español", "es-ES"], ["fr", "Français", "fr-FR"],
@@ -109,7 +110,8 @@ export function translateButton(getText, mount, cls = "tr-btn") {
   return b;
 }
 
-export const hasSpeech = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition) && !window.papoDesktop;
+// no iPhone o reconhecimento de voz disputa o microfone com a chamada e corta o áudio
+export const hasSpeech = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition) && !window.papoDesktop && !isIOS;
 
 export function initLangSettings() {
   const fill = (id, value, set) => {

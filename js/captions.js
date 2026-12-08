@@ -11,7 +11,7 @@
    ========================================================== */
 import { db } from "./firebase.js";
 import { collection, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { $, toast, hhmm } from "./utils.js";
+import { $, toast, hhmm, isIOS } from "./utils.js";
 import { state } from "./state.js";
 import { callInfo, sendCallData } from "./call.js";
 import { roomInfo, roomMicOn } from "./groupcall.js";
@@ -201,7 +201,9 @@ export function toggleCaptions() {
     transcript = []; live.clear();
     wantSpeech = hasSpeech();
     syncSpeech();
-    if (!wantSpeech) toast(window.papoDesktop
+    if (!wantSpeech) toast(isIOS
+      ? "No iPhone você vê as legendas dos outros. Para não cortar o áudio da chamada, a sua voz não é transcrita lá."
+      : window.papoDesktop
       ? "No app Desktop você vê as legendas dos outros. Para transcrever a sua voz, use o Papo no Chrome ou no Edge."
       : "Este navegador não transcreve voz. Use o Chrome ou o Edge para mandar suas legendas; as dos outros aparecem mesmo assim.", 6000);
   } else stopSpeech();
